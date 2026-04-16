@@ -1,0 +1,75 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: n8n_asistente_v2
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=America/Caracas
+      - TZ=America/Caracas
+      # Variables oficiales de n8n para Postgres
+      - N8N_DB_TYPE=postgresdb
+      - N8N_DB_POSTGRESDB_DATABASE=evolution_db
+      - N8N_DB_POSTGRESDB_HOST=postgres
+      - N8N_DB_POSTGRESDB_PORT=5432
+      - N8N_DB_POSTGRESDB_USER=evolution_user
+      - N8N_DB_POSTGRESDB_PASSWORD=evolution_pass
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - inmobiliaria_net
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: evolution_api
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    environment:
+      - N8N_HOST=n8n
+      - WEBHOOK_URL=http://n8n:5678/
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - evolution_instances:/evolution/instances
+    networks:
+      - inmobiliaria_net
+
+  postgres:
+    image: postgres:15
+    container_name: evolution_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: evolution_db
+      POSTGRES_USER: evolution_user
+      POSTGRES_PASSWORD: evolution_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - inmobiliaria_net
+
+  redis:
+    image: redis:7
+    container_name: evolution_redis
+    restart: always
+    volumes:
+      - redis_data:/data
+    networks:
+      - inmobiliaria_net
+
+networks:
+  inmobiliaria_net:
+    driver: bridge
+
+volumes:
+  n8n_data:
+  evolution_instances:
+  postgres_data:
+  redis_data:
